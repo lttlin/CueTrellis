@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CueTrellis</title>
+    <meta
+      name="description"
+      content="Inspect SRT subtitles on a timeline, fix overlaps, and shift a whole scene without losing the original timestamps."
+    />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./core.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="./mark.svg" width="32" height="32" alt="" /><b>CueTrellis</b
+      ><small
+        ><span data-en>Subtitle desk</span
+        ><span data-zh>字幕工作台</span></small
+      >
+      <button id="lang" type="button" aria-label="English / 中文">中文</button>
+      <a href="https://github.com/lttlin/CueTrellis">GitHub ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>
+          <span data-en>Give each line its time.</span
+          ><span data-zh>别让两句字幕抢同一秒</span>
+        </h1>
+        <p>
+          <span data-en
+            >Paste SRT to see where captions collide. Save the shifted cues as a
+            new file.</span
+          ><span data-zh
+            >粘贴 SRT，在时间线上找出重叠，整体平移后另存为新文件。</span
+          >
+        </p>
+      </section>
+      <div class="desk">
+        <section class="stage">
+          <div id="track" class="art"></div>
+          <label
+            ><span data-en>Source subtitles</span><span data-zh>原始字幕</span
+            ><textarea
+              id="srt"
+              maxlength="500000"
+              spellcheck="false"
+            ></textarea>
+          </label>
+        </section>
+        <section class="tools">
+          <label
+            ><span data-en>Open SRT</span><span data-zh>打开 SRT</span
+            ><input id="file" type="file" accept=".srt" /></label
+          ><strong id="count"></strong>
+          <div id="issues" class="warn"></div>
+          <label class="dial"
+            ><span data-en>Shift (ms)</span><span data-zh>偏移 (毫秒)</span
+            ><output id="offsetValue">0</output
+            ><input
+              type="range"
+              id="offset"
+              min="-5000"
+              max="5000"
+              step="50"
+              value="0"
+          /></label>
+          <label
+            ><input type="checkbox" id="trim" />
+            <span data-en>Trim earlier cue at the next start</span
+            ><span data-zh>在下一条开始处截短前一条</span></label
+          ><button id="demo">
+            <span data-en>Reset example</span><span data-zh>重置示例</span>
+          </button>
+          <button class="main" id="save">
+            <span data-en>Save SRT</span><span data-zh>导出 SRT</span> ↓
+          </button>
+        </section>
+      </div>
+      <footer>
+        <span id="status" role="status"></span
+        ><span
+          ><span data-en>UTF-8 · 2,000 cues max</span
+          ><span data-zh>UTF-8 · 最多 2,000 条</span></span
+        >
+      </footer>
+    </main>
+  </body>
+</html>
