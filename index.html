@@ -23,87 +23,147 @@
 <meta name="twitter:image" content="https://lttlin.github.io/share/CueTrellis.png">
 <meta name="twitter:image:alt" content="CueTrellis · Subtitle timing repair">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CueTrellis","url":"https://lttlin.github.io/CueTrellis/","description":"Two captions land on top of each other. Trim the overlap without retyping a line. Read an SRT timeline, locate collisions in milliseconds and save a retimed copy.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"MultimediaApplication","screenshot":"https://lttlin.github.io/share/CueTrellis.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/CueTrellis/blob/main/LICENSE","sameAs":"https://github.com/lttlin/CueTrellis","featureList":"Two captions land on top of each other. Trim the overlap without retyping a line.","mainEntityOfPage":"https://lttlin.github.io/tools/cuetrellis/"}</script>
-    <meta
-      name="description"
-      content="Inspect SRT subtitles on a timeline, fix overlaps, and shift a whole scene without losing the original timestamps."
-    />
+    
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./style.css" />
     <script defer src="./core.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./app.js"></script>
   </head>
   <body>
     <header>
-      <img src="./mark.svg" width="32" height="32" alt="" /><b>CueTrellis</b
-      ><small
-        ><span data-en>Subtitle desk</span
-        ><span data-zh>字幕工作台</span></small
-      >
-      <button id="lang" type="button" aria-label="English / 中文">中文</button>
-      <a href="https://github.com/lttlin/CueTrellis">GitHub ↗</a>
+      <img src="./mark.svg" width="32" height="32" alt="" />
+      <b>CueTrellis</b>
+      <small data-i18n="desk"></small>
+      <select id="lang" data-label="language">
+        <option value="auto" data-i18n="auto"></option>
+        <option value="en" lang="en">English</option>
+        <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+        <option value="ja" lang="ja">日本語</option>
+        <option value="ko" lang="ko">한국어</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+      <a href="https://github.com/lttlin/CueTrellis">GitHub <span aria-hidden="true">↗</span></a>
     </header>
     <main>
       <section class="intro">
-        <h1>
-          <span data-en>Give each line its time.</span
-          ><span data-zh>别让两句字幕抢同一秒</span>
-        </h1>
-        <p>
-          <span data-en
-            >Paste SRT to see where captions collide. Save the shifted cues as a
-            new file.</span
-          ><span data-zh
-            >粘贴 SRT，在时间线上找出重叠，整体平移后另存为新文件。</span
-          >
-        </p>
+        <h1 data-i18n="headline"></h1>
+        <p data-i18n="intro"></p>
       </section>
       <div class="desk">
         <section class="stage">
-          <div id="track" class="art"></div>
-          <label
-            ><span data-en>Source subtitles</span><span data-zh>原始字幕</span
-            ><textarea
-              id="srt"
-              maxlength="500000"
-              spellcheck="false"
-            ></textarea>
-          </label>
+          <div id="track" role="img" data-label="timeline"></div>
+          <div class="source-bar">
+            <label for="srt" data-i18n="source"></label>
+            <button id="demo" class="plain" data-i18n="demo"></button>
+            <button id="open">
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17">
+                <path d="M2 16V4h6l2 2h7v3M2 16l3-7h14l-3 7Z" />
+              </svg>
+              <span data-i18n="open"></span>
+            </button>
+            <input id="file" type="file" accept=".srt" data-label="open" hidden />
+          </div>
+          <textarea id="srt" spellcheck="false" autocomplete="off" autocapitalize="off"
+            aria-describedby="limits issues"></textarea>
         </section>
         <section class="tools">
-          <label
-            ><span data-en>Open SRT</span><span data-zh>打开 SRT</span
-            ><input id="file" type="file" accept=".srt" /></label
-          ><strong id="count"></strong>
-          <div id="issues" class="warn"></div>
-          <label class="dial"
-            ><span data-en>Shift (ms)</span><span data-zh>偏移 (毫秒)</span
-            ><output id="offsetValue">0</output
-            ><input
-              type="range"
-              id="offset"
-              min="-5000"
-              max="5000"
-              step="50"
-              value="0"
-          /></label>
-          <label
-            ><input type="checkbox" id="trim" />
-            <span data-en>Trim earlier cue at the next start</span
-            ><span data-zh>在下一条开始处截短前一条</span></label
-          ><button id="demo">
-            <span data-en>Reset example</span><span data-zh>重置示例</span>
-          </button>
-          <button class="main" id="save">
-            <span data-en>Save SRT</span><span data-zh>导出 SRT</span> ↓
+          <div class="toolbar">
+            <h2 data-i18n="timing"></h2>
+            <button id="reset" class="plain">
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16">
+                <path d="M3 3v5h5M3 8a7 7 0 1 1 1 7" />
+              </svg>
+              <span data-i18n="reset"></span>
+            </button>
+          </div>
+          <div class="modes" role="radiogroup" data-label="timing">
+            <label>
+              <input type="radio" name="mode" value="shift" id="modeShift" checked />
+              <span data-i18n="shift"></span>
+            </label>
+            <label>
+              <input type="radio" name="mode" value="sync" id="modeSync" aria-describedby="needPair" />
+              <span data-i18n="sync"></span>
+            </label>
+          </div>
+          <div id="single">
+            <div class="dial">
+              <label for="offsetValue" data-i18n="offset"></label>
+              <input id="offsetValue" type="number" min="-5000" max="5000" step="1"
+                value="0" aria-describedby="shiftHelp issues" />
+            </div>
+            <input type="range" id="offset" min="-5000" max="5000" step="1"
+              value="0" data-label="offset" aria-describedby="shiftHelp issues" />
+            <p class="note" id="shiftHelp" data-i18n="shiftHelp"></p>
+          </div>
+          <div id="pair" hidden>
+            <div class="anchors">
+              <label>
+                <span data-i18n="first"></span>
+                <select id="anchorA" aria-describedby="issues"></select>
+              </label>
+              <label>
+                <span data-i18n="targetA"></span>
+                <input id="targetA" type="text" autocomplete="off"
+                  spellcheck="false" aria-describedby="syncHelp issues" />
+              </label>
+              <label>
+                <span data-i18n="last"></span>
+                <select id="anchorB" aria-describedby="issues"></select>
+              </label>
+              <label>
+                <span data-i18n="targetB"></span>
+                <input id="targetB" type="text" autocomplete="off"
+                  spellcheck="false" aria-describedby="syncHelp issues" />
+              </label>
+            </div>
+            <p class="note" id="syncHelp" data-i18n="syncHelp"></p>
+          </div>
+          <p class="note" id="needPair" data-i18n="needPair" hidden></p>
+          <div id="issues" role="alert"></div>
+          <label class="trim">
+            <input type="checkbox" id="trim" />
+            <span data-i18n="trim"></span>
+          </label>
+          <div class="feedback">
+            <div id="count" role="status" aria-atomic="true" hidden>
+              <div><span data-i18n="cues"></span><strong id="total"></strong></div>
+              <div><span data-i18n="overlaps"></span><strong id="overlaps"></strong></div>
+              <div><span data-i18n="trimmed"></span><strong id="trimmed"></strong></div>
+            </div>
+          </div>
+          <button class="main" id="save" disabled>
+            <span data-i18n="save"></span><span aria-hidden="true">↓</span>
           </button>
         </section>
       </div>
+      <section id="preview" hidden>
+        <div class="toolbar">
+          <h2 id="previewTitle" data-i18n="preview"></h2>
+          <span id="status"></span>
+        </div>
+        <p class="note" id="compareHelp" data-i18n="compare"></p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="previewTitle"
+          aria-describedby="compareHelp">
+          <table aria-labelledby="previewTitle">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="cue"></th>
+                <th scope="col" data-i18n="start"></th>
+                <th scope="col" data-i18n="end"></th>
+                <th scope="col" data-i18n="overlaps"></th>
+                <th scope="col" data-i18n="cut"></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
       <footer>
-        <span id="status" role="status"></span
-        ><span
-          ><span data-en>UTF-8 · 2,000 cues max</span
-          ><span data-zh>UTF-8 · 最多 2,000 条</span></span
-        >
+        <span data-i18n="local"></span>
+        <span id="limits" data-i18n="limits"></span>
       </footer>
     </main>
   </body>
