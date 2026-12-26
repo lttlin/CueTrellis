@@ -8,6 +8,7 @@
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./style.css" />
     <script defer src="./core.js"></script>
+    <script defer src="./reading.js"></script>
     <script defer src="./i18n.js"></script>
     <script defer src="./app.js"></script>
   </head>
@@ -47,7 +48,52 @@
             <input id="file" type="file" accept=".srt" data-label="open" hidden />
           </div>
           <textarea id="srt" spellcheck="false" autocomplete="off" autocapitalize="off"
-            aria-describedby="limits issues"></textarea>
+            aria-describedby="limits issues readingPosition"></textarea>
+          <section id="reading" aria-labelledby="readingTitle" hidden>
+            <details id="readingSettings">
+              <summary>
+                <strong id="readingTitle" data-i18n="reading"></strong>
+                <span class="limit-toggle">
+                  <span id="limitSummary"></span>
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+                    <path d="m3 6 5 5 5-5"/>
+                  </svg>
+                </span>
+              </summary>
+              <div class="limit-fields">
+                <label>
+                  <span data-i18n="maxRate"></span>
+                  <input type="number" id="cpsLimit" min="1" max="60" step="1" value="12"
+                    inputmode="numeric" aria-describedby="readingRules limitError" />
+                </label>
+                <label>
+                  <span data-i18n="minDuration"></span>
+                  <input type="number" id="minDuration" min="1" max="10000" step="1" value="1000"
+                    inputmode="numeric" aria-describedby="readingRules limitError" />
+                </label>
+                <button id="resetLimits" data-i18n="resetLimits"></button>
+              </div>
+              <p id="readingRules" class="note" data-i18n="readingRules"></p>
+              <p class="note" data-i18n="readingKeys"></p>
+            </details>
+            <p id="limitError" class="note warn" role="alert"></p>
+            <div class="reading-line">
+              <div class="reading-counts" role="status" aria-atomic="true">
+                <span><span data-i18n="fast"></span> <strong id="fastCount"></strong></span>
+                <span><span data-i18n="short"></span> <strong id="shortCount"></strong></span>
+              </div>
+              <div class="reading-nav">
+                <button id="prevIssue" data-label="prevIssue" aria-keyshortcuts="Shift+F8" disabled>
+                  <span aria-hidden="true">←</span><span data-i18n="previous"></span>
+                </button>
+                <button id="nextIssue" data-label="nextIssue" aria-keyshortcuts="F8" disabled>
+                  <span data-i18n="next"></span><span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+            <p id="readingPosition" class="note" role="status"></p>
+            <p class="note" data-i18n="readOnly"></p>
+          </section>
         </section>
         <section class="tools">
           <div class="toolbar">

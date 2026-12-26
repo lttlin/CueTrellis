@@ -7,6 +7,11 @@ let sourceError = ''
 let fileState = ''
 let fileVersion = 0
 let result = null
+let ranges = []
+let characterCounts = []
+let readingReport = null
+let readingCursor = -1
+let rateFormat
 
 function translate() {
   const preference = $('lang').value
@@ -15,6 +20,9 @@ function translate() {
     : preference
   document.documentElement.lang = language
   strings = messages[language]
+  rateFormat = new Intl.NumberFormat(language, {
+    minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false,
+  })
   for (const el of document.querySelectorAll('[data-i18n]'))
     el.textContent = strings[el.dataset.i18n]
   for (const el of document.querySelectorAll('[data-label]'))
@@ -49,13 +57,17 @@ function resetTiming() {
   resetAnchors()
 }
 
-function setSource(cues) {
+function setSource({ cues, ranges: positions }) {
   const changedStarts = source.length !== cues.length ||
     cues.some((cue, i) => cue.a !== source[i].a)
+  characterCounts = cues.map(({ text }, i) =>
+    text === source[i]?.text ? characterCounts[i] : countCharacters(text))
   source = cues
+  ranges = positions
   sourceError = ''
   if (source.length === 1) $('modeShift').checked = true
   if (changedStarts) {
+    readingCursor = -1
     const options = document.createDocumentFragment()
     for (const cue of cues)
       options.append(new Option('#' + cue.n + ' ' + stamp(cue.a), cue.n))
@@ -67,11 +79,13 @@ function setSource(cues) {
   document.querySelector('.table-wrap').scrollTop = 0
 }
 
-function loadSource(text, cues) {
+function loadSource(text) {
+  const parsed = parseDocument(text)
   fileVersion++
   fileState = ''
+  readingCursor = -1
   $('srt').value = text
-  setSource(cues)
+  setSource(parsed)
   resetTiming()
   render()
 }
@@ -80,7 +94,7 @@ $('srt').oninput = () => {
   fileVersion++
   fileState = ''
   try {
-    setSource(parseSrt($('srt').value))
+    setSource(parseDocument($('srt').value))
   } catch (error) {
     sourceError = error.message
   }
@@ -101,7 +115,7 @@ $('file').onchange = async () => {
     const bytes = await file.arrayBuffer()
     if (version !== fileVersion) return
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    loadSource(text, parseSrt(text))
+    loadSource(text)
   } catch (error) {
     if (version !== fileVersion) return
     fileState = Object.hasOwn(strings, error.message) ? error.message : 'fileError'
@@ -117,7 +131,7 @@ $('demo').onclick = () => {
     [5930, 7700],
     [8250, 9500],
   ].map(([a, b], i) => ({ a, b, n: i + 1, text: strings.lines[i] }))
-  loadSource(serializeSrt(example), example)
+  loadSource(serializeSrt(example))
 }
 $('reset').onclick = () => {
   fileVersion++
@@ -175,7 +189,9 @@ function makeRow(cue) {
   number.textContent = '#' + cue.n
   const dialogue = document.createElement('span')
   dialogue.textContent = cue.text
-  title.append(number, dialogue)
+  const metric = document.createElement('small')
+  metric.className = 'reading-metric'
+  title.append(number, dialogue, metric)
   row.append(title)
   for (const name of ['start', 'end', 'overlaps', 'cut']) {
     const cell = row.insertCell()
@@ -218,6 +234,115 @@ function drawPreview(cues, changes) {
     updateCell(cells[4], cut ? duration(cut) : '—')
     cells[3].classList.toggle('warn', after > 0)
   }
+}
+
+function readingText({ characters, duration, cps, fast, short }, maxCps) {
+  let speed = rateFormat.format(cps)
+  // A rounded display value can coincide with the limit even when the exact
+  // rate is over it. Keep that distinction visible.
+  if (fast && speed === rateFormat.format(maxCps)) speed = '>' + speed
+  if (cps > 0 && speed === rateFormat.format(0)) speed = '<' + rateFormat.format(0.1)
+  const unit = Array.isArray(strings.chars) ? strings.chars[characters === 1 ? 0 : 1] : strings.chars
+  const parts = [characters + unit, duration + strings.ms, speed + strings.cps]
+  if (fast) parts.push(strings.fast)
+  if (short) parts.push(strings.short)
+  return parts.join(' · ')
+}
+
+function showReadingPosition() {
+  const current = $('rows').querySelector('[aria-current]')
+  if (current) current.removeAttribute('aria-current')
+  const position = readingReport?.flagged.indexOf(readingCursor) ?? -1
+  if (position < 0) {
+    $('readingPosition').textContent = ''
+    return
+  }
+  const row = $('rows').children[readingCursor]
+  row.setAttribute('aria-current', 'true')
+  $('readingPosition').textContent = '#' + (readingCursor + 1) +
+    ' (' + (position + 1) + '/' + readingReport.flagged.length + ') · ' +
+    row.querySelector('.reading-metric').textContent
+}
+
+function renderReading() {
+  readingReport = null
+  $('reading').hidden = !result
+  $('cpsLimit').removeAttribute('aria-invalid')
+  $('minDuration').removeAttribute('aria-invalid')
+  let limits
+  if (result) {
+    try {
+      limits = readingLimits($('cpsLimit').value, $('minDuration').value)
+    } catch (error) {
+      $(error.message === 'badRate' ? 'cpsLimit' : 'minDuration').setAttribute('aria-invalid', 'true')
+      $('limitError').textContent = strings[error.message]
+      $('limitSummary').textContent = strings.checkLimits
+    }
+  }
+  if (limits) {
+    $('limitError').textContent = ''
+    $('limitSummary').textContent = '≤ ' + limits.maxCps + strings.cps + ' · ≥ ' + limits.minMs + strings.ms
+    readingReport = checkReading(result.cues, characterCounts, limits)
+  }
+  for (const id of ['fastCount', 'shortCount']) {
+    const value = readingReport?.[id]
+    const display = value === undefined ? '—' : String(value)
+    if ($(id).textContent !== display) $(id).textContent = display
+    $(id).classList.toggle('warn', value > 0)
+  }
+  $('prevIssue').disabled = $('nextIssue').disabled = !readingReport?.flagged.length
+  const rows = $('rows').children
+  for (let i = 0; i < rows.length; i++) {
+    const entry = readingReport?.entries[i]
+    const metric = rows[i].cells[0].lastElementChild
+    const text = entry ? readingText(entry, limits.maxCps) : ''
+    if (metric.textContent !== text) metric.textContent = text
+    rows[i].toggleAttribute('data-fast', !!entry?.fast)
+    rows[i].toggleAttribute('data-short', !!entry?.short)
+  }
+  showReadingPosition()
+}
+
+// A textarea has no DOM ranges for its soft-wrapped lines. Measure the prefix
+// at the actual text width, then reveal the selected dialogue and its timecode.
+function selectDialogue({ start, end }) {
+  const editor = $('srt')
+  editor.focus({ preventScroll: true })
+  editor.setSelectionRange(start, end, 'backward')
+  const mirror = document.createElement('div')
+  mirror.className = 'source-measure'
+  mirror.style.width = editor.clientWidth + 'px'
+  mirror.textContent = editor.value.slice(0, start) + '\u200b'
+  editor.after(mirror)
+  const lineHeight = parseFloat(getComputedStyle(editor).lineHeight)
+  editor.scrollTop = mirror.clientHeight - 3 * lineHeight
+  mirror.remove()
+  editor.scrollIntoView({ block: 'nearest' })
+}
+
+function jumpIssue(direction) {
+  if (!readingReport?.flagged.length) return
+  readingCursor = stepIssue(readingReport.flagged, readingCursor, direction)
+  showReadingPosition()
+  const row = $('rows').children[readingCursor]
+  const container = document.querySelector('.table-wrap')
+  container.scrollTop += row.getBoundingClientRect().top -
+    container.getBoundingClientRect().top - container.querySelector('thead').offsetHeight - 2
+  selectDialogue(ranges[readingCursor])
+}
+
+$('cpsLimit').oninput = $('minDuration').oninput = renderReading
+$('resetLimits').onclick = () => {
+  for (const id of ['cpsLimit', 'minDuration']) $(id).value = $(id).defaultValue
+  renderReading()
+}
+$('prevIssue').onclick = () => jumpIssue(-1)
+$('nextIssue').onclick = () => jumpIssue(1)
+$('srt').onkeydown = (event) => {
+  if (event.key !== 'F8' || event.ctrlKey || event.metaKey || event.altKey ||
+      event.isComposing || !readingReport?.flagged.length) return
+  event.preventDefault()
+  jumpIssue(event.shiftKey ? -1 : 1)
 }
 
 const invalidFields = {
@@ -282,6 +407,7 @@ function render() {
     for (const field of fields) $(field).setAttribute('aria-invalid', 'true')
     $('issues').textContent = (strings[problem] || strings.badSrt) +
       (fileState && fileState !== 'loading' ? ' ' + strings.kept : '')
+    renderReading()
     return
   }
 
@@ -294,6 +420,7 @@ function render() {
   $('trimmed').textContent = changes.filter((change) => change.cut).length
   drawTrack(cues, changes)
   drawPreview(cues, changes)
+  renderReading()
 }
 
 $('save').onclick = () => {

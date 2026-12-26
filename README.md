@@ -6,6 +6,13 @@ Paste an SRT or choose **Open SRT**. Use **Shift all** for a fixed delay. If the
 
 ![Subtitle timing repair](docs/preview.png)
 
+<details>
+<summary>View the worked example</summary>
+
+![The third ferry caption selected in the source with reading speed and duration warnings below](docs/practice.png)
+
+</details>
+
 ## Give the ferry a pause
 
 1. Choose **Load example**. The first two captions overlap by 280 ms.
@@ -25,6 +32,16 @@ The two modes are independent. Each works from the original timestamps. Given so
 
 Times round to the nearest millisecond, with ties going to the later time. Very short cues retain at least 1 ms. If two starts coincide after rounding, increase the gap between the targets. Trimming then shortens each overlapping cue to the next start. **Overlaps** measures the time shared by adjacent cues. **Trim** shows how much was removed, which can be longer when one cue contains another.
 
+## Check reading speed
+
+Below the source, **Reading speed** shows how many cues are too fast or too short. Expand the heading to set the maximum speed (1–60 characters per second) and minimum duration (1–10,000 ms), both whole numbers. **Reset limits** restores 12 characters per second and 1,000 ms. The check never changes text, timing or the SRT download. An invalid limit pauses only the check.
+
+1. Choose English, then **Load example** and **Reset limits**. Cue 4 exceeds the speed limit. Cue 5 is exactly at the limit and passes.
+2. Set the minimum to `1500` ms and turn on trimming. Cues 3 and 4 are too fast. Cues 2 and 5 are too short. In **Timing preview**, cue 3 now has 22 characters over 1,780 ms, or 12.4 characters per second.
+3. **Next** selects cue 2’s dialogue in the source. Press **F8** in the source to move to cue 3 or **Shift+F8** to go back. Navigation wraps. A cue with both warnings counts in both totals and gets one stop.
+
+Speed uses the displayed duration after shifting, two-point synchronization and any trimming. The comparison uses the unrounded rate. Punctuation counts, while whitespace, line breaks and common formatting such as `<i>`, `<font>` and `{\an8}` are ignored. The browser counts grapheme clusters, so CJK characters, accented letters and joined emoji such as 👩🏽‍🚀 each count as one visible character. Older browsers without `Intl.Segmenter` use an approximation.
+
 ## Files and languages
 
 - Use a numbered UTF-8 SRT, up to 2,000 cues and 500 KB (500,000 bytes). Separate cues with a blank line. Starts must increase, and each end must follow its start. Valid times range from `00:00:00,000` to `999:59:59,999`.
@@ -34,7 +51,7 @@ Times round to the nearest millisecond, with ties going to the later time. Very 
 
 ## Run and test
 
-Open `index.html` directly in a modern browser. With Node.js 22 or newer, run `npm test` for timing, SRT and language tests and `npm run build` for a static copy in `dist/`. No package installation is needed.
+Open `index.html` directly in a modern browser. With Node.js 22 or newer, run `npm test` for timing, reading speed, source selection, SRT and language tests and `npm run build` for a static copy in `dist/`. No package installation is needed.
 
 Inspiration · [KnifeLemon/Filee](https://github.com/KnifeLemon/Filee). The implementation and sample data here are independent.
 
