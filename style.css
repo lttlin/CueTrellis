@@ -213,11 +213,11 @@ label {
 .source-bar label {
   margin-right: auto;
 }
-textarea, #status, .anchors :is(select, input), #offsetValue {
+textarea, .source-measure, #status, .anchors :is(select, input), #offsetValue {
   font-family: ui-monospace, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
-#srt {
+#srt, .source-measure {
   background: #202328;
   color: #f7eedf;
   display: block;
@@ -226,6 +226,129 @@ textarea, #status, .anchors :is(select, input), #offsetValue {
   font-size: 15px;
   line-height: 1.5;
   padding: 12px 14px;
+}
+#srt::selection {
+  background: var(--accent);
+  color: #1f1b0d;
+}
+div.source-measure {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  height: auto;
+  padding-block: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+#reading {
+  container-type: inline-size;
+  margin-top: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#reading summary, .reading-line, .reading-counts, .reading-nav, .limit-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#reading summary, .reading-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#reading summary {
+  cursor: pointer;
+  padding: 5px 0;
+  list-style: none;
+  border-radius: 4px;
+}
+#reading summary::-webkit-details-marker {
+  display: none;
+}
+#readingTitle {
+  font-size: 16px;
+}
+.limit-toggle {
+  font-size: 13px;
+  color: var(--accent);
+}
+.limit-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+details[open] .limit-toggle svg {
+  transform: rotate(180deg);
+}
+#readingSettings[open] {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.limit-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin: 10px 0;
+}
+.limit-fields label {
+  font-size: 13px;
+  min-width: 0;
+}
+.limit-fields input {
+  display: block;
+  padding-block: 7px;
+  margin-top: 5px;
+}
+#readingRules {
+  margin-bottom: 4px;
+}
+.reading-line {
+  margin: 4px 0;
+}
+.reading-counts {
+  gap: 18px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.reading-counts strong {
+  margin-left: 3px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.reading-nav button {
+  font-size: 13px;
+  padding: 8px 11px;
+  min-height: 38px;
+}
+#readingPosition {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+@container (width < 570px) {
+  .limit-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #resetLimits {
+    grid-column: 1 / -1;
+  }
+}
+@container (width < 465px) {
+  .reading-nav, .reading-counts {
+    width: 100%;
+  }
+  .reading-nav button {
+    flex: 1;
+    min-height: 42px;
+  }
+  #reading summary {
+    row-gap: 2px;
+  }
+  .limit-toggle {
+    flex: auto;
+    justify-content: flex-end;
+  }
 }
 .tools {
   display: grid;
@@ -407,6 +530,23 @@ tbody th span + span {
   display: block;
   overflow: hidden;
 }
+.reading-metric:not(:empty) {
+  display: block;
+  clear: both;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+tr:is([data-fast], [data-short]) .reading-metric {
+  color: var(--warn);
+  font-weight: 550;
+}
+tr[aria-current='true'] {
+  background: var(--paper);
+  box-shadow: inset 3px 0 var(--accent);
+}
 tbody tr + tr {
   border-top: 1px solid var(--line);
 }
@@ -466,7 +606,7 @@ footer {
   .intro p {
     font-size: 15px;
   }
-  #srt {
+  #srt, .source-measure {
     height: 190px;
     font-size: 14px;
   }
@@ -534,7 +674,7 @@ footer {
   .anchors label {
     font-size: 13px;
   }
-  #srt {
+  #srt, .source-measure {
     font-size: 13px;
     padding: 10px 8px;
     height: 172px;

@@ -23,13 +23,18 @@ function stamp(value) {
   ].map(pad).join(':') + ',' + String(value % 1000).padStart(3, '0')
 }
 
-function parseSrt(text) {
+function parseDocument(text) {
   if (typeof text !== 'string') throw Error('emptySource')
   if (text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES)
     throw Error('tooLarge')
   if (!text.trim()) throw Error('emptySource')
   if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text)) throw Error('badSrt')
   const cues = []
+  // Textarea selections use UTF-16 offsets with LF line endings, even for
+  // CRLF files. Capture the dialogue while parsing so repeats are unambiguous.
+  const ranges = []
+  let offset = 0
+  let start = 0
   let block = []
   function appendCue() {
     if (!block.length) return
@@ -44,15 +49,24 @@ function parseSrt(text) {
     if (b <= a || lines.some((line) => /^\s*\d+:\d+:.*-->/.test(line)))
       throw Error('badSrt')
     if (cues.length && a <= cues[cues.length - 1].a) throw Error('startOrder')
-    cues.push({ a, b, text: lines.join('\n'), n: cues.length + 1 })
+    const dialogue = lines.join('\n')
+    cues.push({ a, b, text: dialogue, n: cues.length + 1 })
+    ranges.push({ start, end: start + dialogue.length })
     block = []
   }
-  for (const line of text.replace(/^\uFEFF/, '').split(/\r\n?|\n/)) {
-    if (line.trim()) block.push(line)
-    else appendCue()
+  for (const line of text.split(/\r\n?|\n/)) {
+    if (line.trim()) {
+      if (block.length === 2) start = offset
+      block.push(line)
+    } else appendCue()
+    offset += line.length + 1
   }
   appendCue()
-  return cues
+  return { cues, ranges }
+}
+
+function parseSrt(text) {
+  return parseDocument(text).cues
 }
 
 function serializeSrt(cues) {
@@ -121,5 +135,5 @@ function shift(items, ms, trim) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  MAX_BYTES, MAX_TIME, readTime, readOffset, stamp, parseSrt, serializeSrt, retime, shift,
+  MAX_BYTES, MAX_TIME, readTime, readOffset, stamp, parseDocument, parseSrt, serializeSrt, retime, shift,
 }
