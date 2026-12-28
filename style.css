@@ -326,7 +326,54 @@ details[open] .limit-toggle svg {
   color: var(--accent);
   overflow-wrap: anywhere;
 }
+.fix-row, #fixReason:not(:empty) {
+  margin-top: 9px;
+  padding: 12px;
+  background: var(--paper);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.fix-row, #fixTimes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fix-row > div {
+  flex: 1 1 290px;
+  min-width: 0;
+}
+#fixTimes {
+  gap: 4px 12px;
+}
+#fixTimes, #fixApplied {
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+#fixTimes > span {
+  font: 13px/1.55 ui-monospace, Menlo, monospace;
+}
+#fixFrom, #fixTo {
+  white-space: nowrap;
+}
+#fixTo, #applyFix {
+  color: var(--accent);
+}
+#applyFix {
+  border-color: var(--accent);
+}
+#applyFix:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+#fixReason:not(:empty) {
+  border-left: 3px solid var(--warn);
+}
 @container (width < 570px) {
+  .fix-row button {
+    width: 100%;
+    min-height: 42px;
+  }
   .limit-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

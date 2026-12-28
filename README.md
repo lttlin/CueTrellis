@@ -9,7 +9,11 @@ Paste an SRT or choose **Open SRT**. Use **Shift all** for a fixed delay. If the
 <details>
 <summary>View the worked example</summary>
 
-![The third ferry caption selected in the source with reading speed and duration warnings below](docs/practice.png)
+![The first bilingual subtitle can stay on screen for another 384 milliseconds](docs/practice.png)
+
+[Download the subtitles · SRT](docs/harbor-dawn.srt)
+
+Open the Harbor Dawn SRT and choose Next. Cue 1 can end at 1.404 seconds instead of 1.020. Confirm the extension. Cue 2 needs a larger gap. Go to cue 3, extend it, then try Undo.
 
 </details>
 
@@ -34,13 +38,23 @@ Times round to the nearest millisecond, with ties going to the later time. Very 
 
 ## Check reading speed
 
-Below the source, **Reading speed** shows how many cues are too fast or too short. Expand the heading to set the maximum speed (1–60 characters per second) and minimum duration (1–10,000 ms), both whole numbers. **Reset limits** restores 12 characters per second and 1,000 ms. The check never changes text, timing or the SRT download. An invalid limit pauses only the check.
+Below the source, **Reading speed** shows how many cues are too fast or too short. Expand the heading to set the maximum speed (1–60 characters per second) and minimum duration (1–10,000 ms), both whole numbers. **Reset limits** restores 12 characters per second and 1,000 ms. Checking a cue or changing the limits leaves the export unchanged. An invalid limit pauses the check and hides suggestions.
 
 1. Choose English, then **Load example** and **Reset limits**. Cue 4 exceeds the speed limit. Cue 5 is exactly at the limit and passes.
 2. Set the minimum to `1500` ms and turn on trimming. Cues 3 and 4 are too fast. Cues 2 and 5 are too short. In **Timing preview**, cue 3 now has 22 characters over 1,780 ms, or 12.4 characters per second.
 3. **Next** selects cue 2’s dialogue in the source. Press **F8** in the source to move to cue 3 or **Shift+F8** to go back. Navigation wraps. A cue with both warnings counts in both totals and gets one stop.
 
 Speed uses the displayed duration after shifting, two-point synchronization and any trimming. The comparison uses the unrounded rate. Punctuation counts, while whitespace, line breaks and common formatting such as `<i>`, `<font>` and `{\an8}` are ignored. The browser counts grapheme clusters, so CJK characters, accented letters and joined emoji such as 👩🏽‍🚀 each count as one visible character. Older browsers without `Intl.Segmenter` use an approximation.
+
+## Give a flagged cue more time
+
+1. Choose English, **Load example**, then **Reset limits** under **Reading speed**. Choose **Next** to select cue 4. Its 23 characters need 1,917 ms at 12 characters per second. It currently lasts 1,770 ms, and the gap before cue 5 is 550 ms.
+2. Review the suggested end, `00:00:07,700 → 00:00:07,847`. Choose **Confirm +147 ms**. The fast count drops from 1 to 0. The preview and **Save SRT** now use the new end. The source, dialogue, start time and next cue stay unchanged.
+3. Choose **Undo extension** to return to `00:00:07,700`. Set the minimum to `2000` ms and choose **Previous** to select cue 2. It needs 650 ms more, but only 540 ms is available. The reason appears in place of the confirmation button.
+
+Each suggestion uses the longer of the minimum duration and the time required for the speed limit, rounded up to a whole millisecond. It uses only free time immediately after the adjusted cue, up to and including the next start. If the gap is occupied or too small, the end stays put. The last cue is never extended because the video length is unknown.
+
+Confirm changes one at a time and undo them in reverse order. Language and reading limit changes preserve confirmed ends. Editing the source, loading another SRT or example, changing timing (including trimming) or resetting timing clears the extensions. Set timing first, then review the flagged cues.
 
 ## Files and languages
 
@@ -51,7 +65,7 @@ Speed uses the displayed duration after shifting, two-point synchronization and 
 
 ## Run and test
 
-Open `index.html` directly in a modern browser. With Node.js 22 or newer, run `npm test` for timing, reading speed, source selection, SRT and language tests and `npm run build` for a static copy in `dist/`. No package installation is needed.
+Open `index.html` directly in a modern browser. With Node.js 22 or newer, run `npm test` for timing, reading speed, duration fixes, source selection, SRT and language tests and `npm run build` for a static copy in `dist/`. No package installation is needed.
 
 Inspiration · [KnifeLemon/Filee](https://github.com/KnifeLemon/Filee). The implementation and sample data here are independent.
 

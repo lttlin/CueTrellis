@@ -92,7 +92,27 @@
               </div>
             </div>
             <p id="readingPosition" class="note" role="status"></p>
-            <p class="note" data-i18n="readOnly"></p>
+            <p id="fixHint" class="note" role="status"></p>
+            <div id="fixOffer" class="fix-row" hidden>
+              <div aria-live="polite" aria-atomic="true">
+                <div id="fixTimes">
+                  <strong data-i18n="suggestedEnd"></strong>
+                  <span><span id="fixFrom"></span> → <span id="fixTo"></span></span>
+                </div>
+                <p id="fixDetails" class="note"></p>
+              </div>
+              <button id="applyFix" type="button" disabled
+                aria-describedby="readingPosition fixTimes fixDetails"></button>
+            </div>
+            <p id="fixReason" class="note" role="status"></p>
+            <div id="fixHistory" class="fix-row" hidden>
+              <div>
+                <p id="fixApplied" role="status"></p>
+                <p class="note" data-i18n="fixExpiry"></p>
+              </div>
+              <button id="undoFix" type="button" aria-describedby="fixApplied"
+                data-i18n="undoFix" disabled></button>
+            </div>
           </section>
         </section>
         <section class="tools">
