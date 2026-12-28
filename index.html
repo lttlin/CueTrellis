@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>CueTrellis — Subtitle timing repair</title>
-<meta name="description" content="Two captions land on top of each other. Trim the overlap without retyping a line. Read an SRT timeline, locate collisions in milliseconds and save a retimed copy.">
+<meta name="description" content="Give fast subtitles more time without delaying the next line. Retime SRT subtitles, trim overlaps and use silent gaps to improve reading time. Check the proposed edits before you export.">
 <link rel="canonical" href="https://lttlin.github.io/CueTrellis/">
 <link rel="help" href="https://lttlin.github.io/tools/cuetrellis/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="lttlin">
 <meta property="og:title" content="CueTrellis — Subtitle timing repair">
-<meta property="og:description" content="Two captions land on top of each other. Trim the overlap without retyping a line. Read an SRT timeline, locate collisions in milliseconds and save a retimed copy.">
+<meta property="og:description" content="Give fast subtitles more time without delaying the next line. Retime SRT subtitles, trim overlaps and use silent gaps to improve reading time. Check the proposed edits before you export.">
 <meta property="og:url" content="https://lttlin.github.io/CueTrellis/">
 <meta property="og:image" content="https://lttlin.github.io/share/CueTrellis.png">
 <meta property="og:image:width" content="1200">
@@ -19,10 +19,10 @@
 <meta property="og:image:alt" content="CueTrellis · Subtitle timing repair">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CueTrellis — Subtitle timing repair">
-<meta name="twitter:description" content="Two captions land on top of each other. Trim the overlap without retyping a line. Read an SRT timeline, locate collisions in milliseconds and save a retimed copy.">
+<meta name="twitter:description" content="Give fast subtitles more time without delaying the next line. Retime SRT subtitles, trim overlaps and use silent gaps to improve reading time. Check the proposed edits before you export.">
 <meta name="twitter:image" content="https://lttlin.github.io/share/CueTrellis.png">
 <meta name="twitter:image:alt" content="CueTrellis · Subtitle timing repair">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CueTrellis","url":"https://lttlin.github.io/CueTrellis/","description":"Two captions land on top of each other. Trim the overlap without retyping a line. Read an SRT timeline, locate collisions in milliseconds and save a retimed copy.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"MultimediaApplication","screenshot":"https://lttlin.github.io/share/CueTrellis.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/CueTrellis/blob/main/LICENSE","sameAs":"https://github.com/lttlin/CueTrellis","featureList":"Two captions land on top of each other. Trim the overlap without retyping a line.","mainEntityOfPage":"https://lttlin.github.io/tools/cuetrellis/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CueTrellis","url":"https://lttlin.github.io/CueTrellis/","description":"Give fast subtitles more time without delaying the next line. Retime SRT subtitles, trim overlaps and use silent gaps to improve reading time. Check the proposed edits before you export.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"MultimediaApplication","screenshot":"https://lttlin.github.io/share/CueTrellis.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/CueTrellis/blob/main/LICENSE","sameAs":"https://github.com/lttlin/CueTrellis","featureList":"Give fast subtitles more time without delaying the next line.","mainEntityOfPage":"https://lttlin.github.io/tools/cuetrellis/"}</script>
     
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./style.css" />
@@ -111,7 +111,27 @@
               </div>
             </div>
             <p id="readingPosition" class="note" role="status"></p>
-            <p class="note" data-i18n="readOnly"></p>
+            <p id="fixHint" class="note" role="status"></p>
+            <div id="fixOffer" class="fix-row" hidden>
+              <div aria-live="polite" aria-atomic="true">
+                <div id="fixTimes">
+                  <strong data-i18n="suggestedEnd"></strong>
+                  <span><span id="fixFrom"></span> → <span id="fixTo"></span></span>
+                </div>
+                <p id="fixDetails" class="note"></p>
+              </div>
+              <button id="applyFix" type="button" disabled
+                aria-describedby="readingPosition fixTimes fixDetails"></button>
+            </div>
+            <p id="fixReason" class="note" role="status"></p>
+            <div id="fixHistory" class="fix-row" hidden>
+              <div>
+                <p id="fixApplied" role="status"></p>
+                <p class="note" data-i18n="fixExpiry"></p>
+              </div>
+              <button id="undoFix" type="button" aria-describedby="fixApplied"
+                data-i18n="undoFix" disabled></button>
+            </div>
           </section>
         </section>
         <section class="tools">

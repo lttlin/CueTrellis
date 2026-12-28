@@ -85,6 +85,59 @@ function stepIssue(flagged, current, direction) {
   return flagged[flagged.length - 1]
 }
 
+function durationFix(cues, index, characters, limits) {
+  const cue = cues[index]
+  if (!cue || !limits) return null
+  const duration = Math.max(limits.minMs, Math.ceil(characters * 1000 / limits.maxCps))
+  const extra = duration - (cue.b - cue.a)
+  if (extra <= 0) return null
+
+  const next = cues[index + 1]
+  if (!next) return { reason: 'lastCue', extra }
+  const gap = next.a - cue.b
+  if (gap <= 0) return { reason: 'noGap', extra }
+  // A long earlier subtitle can surround this cue. Extending into it would
+  // increase an existing overlap even though the next start is far enough away.
+  for (let i = 0; i < index; i++) {
+    if (cues[i].b > cue.b) return { reason: 'occupied', extra, earlier: i + 1 }
+  }
+  if (gap < extra) return { reason: 'smallGap', extra, gap }
+  return { index, from: cue.b, to: cue.b + extra, extra, gap, duration, characters }
+}
+
+// One session belongs to one retimed, trimmed timeline. The originals and
+// every start stay untouched. Only the most recently reviewed plan can apply.
+function createDurationEdits(timeline, counts) {
+  const cues = timeline.slice()
+  const history = []
+  let pending = null
+  return {
+    cues,
+    get last() { return history[history.length - 1] },
+    review(index, limits) {
+      const plan = durationFix(cues, index, counts[index], limits)
+      pending = plan && !plan.reason ? Object.freeze(plan) : null
+      return plan
+    },
+    confirm(plan) {
+      if (!pending || plan !== pending) return false
+      const { index, to } = pending
+      cues[index] = { ...cues[index], b: to }
+      history.push(pending)
+      pending = null
+      return true
+    },
+    undo() {
+      const plan = history.pop()
+      if (!plan) return null
+      const { index, from } = plan
+      cues[index] = { ...cues[index], b: from }
+      pending = null
+      return plan
+    },
+  }
+}
+
 if (typeof module !== 'undefined') module.exports = {
-  countCharacters, readingLimits, checkReading, stepIssue,
+  countCharacters, readingLimits, checkReading, stepIssue, createDurationEdits,
 }

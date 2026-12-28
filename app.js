@@ -12,6 +12,8 @@ let characterCounts = []
 let readingReport = null
 let readingCursor = -1
 let rateFormat
+let edits = null
+let fixNotice = ''
 
 function translate() {
   const preference = $('lang').value
@@ -33,12 +35,12 @@ $('lang').value = readPreference()
 $('lang').onchange = () => {
   savePreference($('lang').value)
   translate()
-  render()
+  renderView()
 }
 window.addEventListener('languagechange', () => {
   if ($('lang').value === 'auto') {
     translate()
-    render()
+    renderView()
   }
 })
 
@@ -67,7 +69,6 @@ function setSource({ cues, ranges: positions }) {
   sourceError = ''
   if (source.length === 1) $('modeShift').checked = true
   if (changedStarts) {
-    readingCursor = -1
     const options = document.createDocumentFragment()
     for (const cue of cues)
       options.append(new Option('#' + cue.n + ' ' + stamp(cue.a), cue.n))
@@ -83,11 +84,10 @@ function loadSource(text) {
   const parsed = parseDocument(text)
   fileVersion++
   fileState = ''
-  readingCursor = -1
   $('srt').value = text
   setSource(parsed)
   resetTiming()
-  render()
+  resetTimeline()
 }
 
 $('srt').oninput = () => {
@@ -98,7 +98,7 @@ $('srt').oninput = () => {
   } catch (error) {
     sourceError = error.message
   }
-  render()
+  resetTimeline()
 }
 
 $('open').onclick = () => $('file').click()
@@ -108,7 +108,7 @@ $('file').onchange = async () => {
   $('file').value = ''
   const version = ++fileVersion
   fileState = 'loading'
-  render()
+  resetTimeline()
   try {
     if (!/\.srt$/i.test(file.name)) throw Error('fileError')
     if (file.size > MAX_BYTES) throw Error('tooLarge')
@@ -119,7 +119,7 @@ $('file').onchange = async () => {
   } catch (error) {
     if (version !== fileVersion) return
     fileState = Object.hasOwn(strings, error.message) ? error.message : 'fileError'
-    render()
+    resetTimeline()
   }
 }
 
@@ -137,21 +137,21 @@ $('reset').onclick = () => {
   fileVersion++
   fileState = ''
   resetTiming()
-  render()
+  resetTimeline()
 }
 
 $('offset').oninput = () => {
   $('offsetValue').value = $('offset').value
-  render()
+  resetTimeline()
 }
 for (const id of ['modeShift', 'modeSync', 'offsetValue', 'trim', 'targetA', 'targetB'])
-  $(id).oninput = render
+  $(id).oninput = resetTimeline
 for (const side of ['A', 'B']) {
   const anchor = $('anchor' + side)
   anchor.onchange = () => {
     const cue = source[anchor.selectedIndex]
     $('target' + side).value = cue ? stamp(cue.a) : ''
-    render()
+    resetTimeline()
   }
 }
 
@@ -253,8 +253,11 @@ function showReadingPosition() {
   const current = $('rows').querySelector('[aria-current]')
   if (current) current.removeAttribute('aria-current')
   const position = readingReport?.flagged.indexOf(readingCursor) ?? -1
+  showDurationFix()
   if (position < 0) {
     $('readingPosition').textContent = ''
+    if (edits?.last?.index === readingCursor)
+      $('rows').children[readingCursor].setAttribute('aria-current', 'true')
     return
   }
   const row = $('rows').children[readingCursor]
@@ -262,6 +265,53 @@ function showReadingPosition() {
   $('readingPosition').textContent = '#' + (readingCursor + 1) +
     ' (' + (position + 1) + '/' + readingReport.flagged.length + ') · ' +
     row.querySelector('.reading-metric').textContent
+}
+
+function fixMessage(key, values) {
+  return strings[key].replace(/\{(\w+)\}/g, (_, name) => values[name])
+}
+
+function showDurationFix() {
+  const limits = readingReport?.limits
+  const plan = edits?.review(readingCursor, limits)
+  const last = edits?.last
+  const available = plan && !plan.reason
+  const ms = (value) => value + strings.ms
+  let hint = fixNotice
+  if (!hint && readingReport && !plan && !last)
+    hint = readingReport.flagged.length ? 'reviewHint' : 'withinLimits'
+  $('fixHint').textContent = hint ? strings[hint] : ''
+  $('fixOffer').hidden = $('applyFix').disabled = !available
+  $('fixReason').textContent = plan?.reason ? fixMessage(plan.reason, {
+    extra: ms(plan.extra), gap: ms(plan.gap), earlier: plan.earlier,
+  }) : ''
+  $('fixFrom').textContent = available ? stamp(plan.from) : ''
+  $('fixTo').textContent = available ? stamp(plan.to) : ''
+  $('fixDetails').textContent = available ? readingText({
+    characters: plan.characters,
+    duration: plan.duration,
+    cps: plan.characters * 1000 / plan.duration,
+  }, limits.maxCps) + ' · ' + fixMessage('freeGap', { gap: ms(plan.gap) }) : ''
+  $('applyFix').textContent = available ? fixMessage('applyFix', { extra: ms(plan.extra) }) : ''
+  $('applyFix').onclick = available ? () => {
+    if (!edits?.confirm(plan)) return
+    fixNotice = ''
+    renderView()
+    $('undoFix').focus()
+  } : null
+  $('fixHistory').hidden = $('undoFix').disabled = !last
+  $('fixApplied').textContent = last ? fixMessage('fixApplied', {
+    n: last.index + 1, extra: ms(last.extra),
+  }) + ' · ' + stamp(last.from) + ' → ' + stamp(last.to) : ''
+}
+
+$('undoFix').onclick = () => {
+  const restored = edits?.undo()
+  if (!restored) return
+  readingCursor = restored.index
+  fixNotice = 'fixUndone'
+  renderView()
+  revealCue()
 }
 
 function renderReading() {
@@ -282,7 +332,7 @@ function renderReading() {
   if (limits) {
     $('limitError').textContent = ''
     $('limitSummary').textContent = '≤ ' + limits.maxCps + strings.cps + ' · ≥ ' + limits.minMs + strings.ms
-    readingReport = checkReading(result.cues, characterCounts, limits)
+    readingReport = { limits, ...checkReading(result.cues, characterCounts, limits) }
   }
   for (const id of ['fastCount', 'shortCount']) {
     const value = readingReport?.[id]
@@ -322,8 +372,13 @@ function selectDialogue({ start, end }) {
 
 function jumpIssue(direction) {
   if (!readingReport?.flagged.length) return
+  fixNotice = ''
   readingCursor = stepIssue(readingReport.flagged, readingCursor, direction)
   showReadingPosition()
+  revealCue()
+}
+
+function revealCue() {
   const row = $('rows').children[readingCursor]
   const container = document.querySelector('.table-wrap')
   container.scrollTop += row.getBoundingClientRect().top -
@@ -331,14 +386,18 @@ function jumpIssue(direction) {
   selectDialogue(ranges[readingCursor])
 }
 
-$('cpsLimit').oninput = $('minDuration').oninput = renderReading
+function updateLimits() {
+  fixNotice = ''
+  renderReading()
+}
+$('cpsLimit').oninput = $('minDuration').oninput = updateLimits
 $('resetLimits').onclick = () => {
   for (const id of ['cpsLimit', 'minDuration']) $(id).value = $(id).defaultValue
-  renderReading()
+  updateLimits()
 }
 $('prevIssue').onclick = () => jumpIssue(-1)
 $('nextIssue').onclick = () => jumpIssue(1)
-$('srt').onkeydown = (event) => {
+$('srt').onkeydown = $('reading').onkeydown = (event) => {
   if (event.key !== 'F8' || event.ctrlKey || event.metaKey || event.altKey ||
       event.isComposing || !readingReport?.flagged.length) return
   event.preventDefault()
@@ -370,7 +429,18 @@ function currentAdjustment(pair) {
   return { ms }
 }
 
-function render() {
+function resetTimeline() {
+  // Editing the source or any timing control starts a fresh timeline, including
+  // incomplete/invalid edits. Language and limit changes keep confirmed ends.
+  if (edits?.last) fixNotice = 'fixCleared'
+  else if (fixNotice === 'fixUndone') fixNotice = ''
+  readingCursor = -1
+  result = null
+  edits = null
+  renderView()
+}
+
+function renderView() {
   const pair = $('modeSync').checked
   const blocked = !!(sourceError || fileState)
   $('single').hidden = pair
@@ -381,11 +451,14 @@ function render() {
     $(id).disabled = blocked
   for (const el of document.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid')
 
-  result = null
   let problem = fileState || sourceError
-  if (!problem) {
+  if (!problem && !result) {
     try {
-      result = retime(source, { ...currentAdjustment(pair), trim: $('trim').checked })
+      const timed = retime(source, { ...currentAdjustment(pair), trim: $('trim').checked })
+      edits = createDurationEdits(timed.cues, characterCounts)
+      // A permitted extension only consumes empty time, so all overlap and
+      // trim measurements still hold. Track, preview, checks and save share cues.
+      result = { cues: edits.cues, changes: timed.changes }
     } catch (error) {
       problem = error.message
     }
